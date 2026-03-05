@@ -46,6 +46,25 @@ async function startServer() {
       createContext,
     })
   );
+  // REST wrapper for AI resume generation (uses tRPC under the hood)
+  app.post("/api/generate-resume", async (req, res) => {
+    try {
+      const caller = appRouter.createCaller(
+        await createContext({ req, res } as any)
+      );
+      const { jobDescription, resumeData } = req.body ?? {};
+      const result = await caller.ai.generateResume({
+        jobDescription: jobDescription ?? "",
+        resumeData,
+      });
+      res.json(result);
+    } catch (error) {
+      console.error("[/api/generate-resume] Error:", error);
+      if (!res.headersSent) {
+        res.status(500).json({ error: "Failed to generate resume" });
+      }
+    }
+  });
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
